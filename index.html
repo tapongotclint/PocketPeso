@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PocketPeso V6</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<style>
+body{font-family:Arial;margin:0;background:#f3f4f6}
+header{padding:15px;text-align:center;font-weight:bold;background:#2563eb;color:#fff}
+nav{position:fixed;bottom:0;width:100%;display:flex;background:#fff;border-top:1px solid #ddd}
+nav button{flex:1;padding:12px}
+.page{padding:15px 15px 70px}
+.card{background:#fff;padding:12px;border-radius:12px;margin:10px 0}
+input,select,button{width:100%;padding:10px;margin:4px 0}
+.stat{font-size:1.2rem;font-weight:bold}
+</style>
+</head>
+<body>
+<header>💰 PocketPeso V6</header>
+
+<div class="page">
+<div class="card">
+<input id="salary" type="number" placeholder="Monthly Salary" value="18000">
+<button onclick="saveSalary()">Save</button>
+</div>
+
+<div class="card">
+<div>Balance</div><div id="balance" class="stat"></div>
+<div>Days Until Payday (5th/20th)</div><div id="payday" class="stat"></div>
+</div>
+
+<div class="card">
+<h3>Quick Add Coffee</h3>
+<button onclick="addCoffee()">☕ Add ₱120 Coffee</button>
+</div>
+
+<div class="card">
+<h3>Add Transaction</h3>
+<input id="date" type="date">
+<input id="desc" placeholder="Description">
+<input id="amount" type="number" placeholder="Amount">
+<select id="cat">
+<option>Food</option><option>Coffee</option>
+<option>Transport</option><option>Bills</option><option>Other</option>
+</select>
+<button onclick="addExpense()">Add</button>
+</div>
+
+<div class="card">
+<h3>Transactions</h3>
+<ul id="list"></ul>
+</div>
+</div>
+
+<nav>
+<button onclick="exportData()">Backup</button>
+<button onclick="resetAll()">Reset</button>
+</nav>
+
+<script>
+let expenses=JSON.parse(localStorage.expenses||"[]");
+
+function peso(n){return "₱"+Number(n).toLocaleString();}
+
+function saveSalary(){
+localStorage.salary=salary.value;update();
+}
+
+function addCoffee(){
+let d=new Date().toISOString().split('T')[0];
+expenses.push({date:d,desc:"Coffee",amount:120,cat:"Coffee"});
+localStorage.expenses=JSON.stringify(expenses);
+update();
+}
+
+function addExpense(){
+expenses.push({date:date.value,desc:desc.value,amount:+amount.value,cat:cat.value});
+localStorage.expenses=JSON.stringify(expenses);
+update();
+}
+
+function paydayCountdown(){
+let now=new Date(), day=now.getDate();
+let target=new Date(now.getFullYear(),now.getMonth()+(day>=20),day<20?20:5);
+return Math.ceil((target-now)/86400000);
+}
+
+function exportData(){
+let blob=new Blob([JSON.stringify(expenses,null,2)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="pocketpeso-backup.json";
+a.click();
+}
+
+function resetAll(){
+if(confirm("Delete all data?")){
+localStorage.clear(); expenses=[]; update();
+}
+}
+
+function update(){
+let salaryVal=+(localStorage.salary||18000);
+let total=expenses.reduce((a,b)=>a+b.amount,0);
+balance.textContent=peso(salaryVal-total);
+payday.textContent=paydayCountdown()+" days";
+list.innerHTML=expenses.map((e,i)=>`<li>${e.date} | ${e.cat} | ${e.desc} | ${peso(e.amount)}</li>`).join("");
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js');}
+update();
+</script>
+</body></html>
